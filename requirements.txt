@@ -1,0 +1,14 @@
+# BeastLife AI Email Support — Python dependencies
+# Install with:  pip install -r requirements.txt
+#
+# These are the direct (top-level) packages; pip resolves the rest.
+# For an exact lock of your tested environment, run:  pip freeze > requirements.txt
+
+google-genai                 # Google Gemini API SDK (the LLM)
+sentence-transformers        # local embeddings (all-MiniLM-L6-v2) for RAG
+chromadb                     # vector store for KB retrieval
+pypdf                        # parse the knowledge-base PDF
+pandas                       # data handling + dashboard tables
+streamlit                    # the dashboard UI
+google-auth-oauthlib         # Gmail OAuth login
+google-api-python-client     # Gmail API access

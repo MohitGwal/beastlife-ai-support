@@ -1,0 +1,17 @@
+# --- Secrets & credentials: NEVER commit these ---
+credentials.json        # Google OAuth client secret
+token.json              # Gmail access/refresh token (created on first login)
+.env                    # any environment-variable file holding API keys
+
+# --- Generated at runtime ---
+support.db              # SQLite store of processed emails
+*.db
+
+# --- Python ---
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# --- OS ---
+.DS_Store
