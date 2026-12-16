@@ -13,7 +13,7 @@ Set your Gemini key once in the terminal before running:
 (Windows PowerShell:  setx GEMINI_API_KEY "AIza...")
 """
 
-import os, re, json, time
+import os, re, json, threading, time
 from google import genai
 from google.genai import types
 
@@ -113,28 +113,33 @@ def build_chunks(pdf_path=KB_PDF):
 # ----------------------------------------------------------------------------
 _embedder = None
 _collection = None
+_kb_lock = threading.Lock()   # several dashboard sessions can start at once
 
 
 def init_kb(pdf_path=KB_PDF):
     """Build the embedding model + Chroma collection. Call once at startup."""
     global _embedder, _collection
-    if _collection is not None:
-        return
-    from sentence_transformers import SentenceTransformer
-    import chromadb
+    with _kb_lock:
+        if _collection is not None:
+            return
+        from sentence_transformers import SentenceTransformer
+        import chromadb
 
-    print("Loading embedding model (first run downloads it)...")
-    _embedder = SentenceTransformer("all-MiniLM-L6-v2")
+        print("Loading embedding model (first run downloads it)...")
+        _embedder = SentenceTransformer("all-MiniLM-L6-v2")
 
-    kb = build_chunks(pdf_path)
-    _collection = chromadb.Client().create_collection("beastlife_kb")
-    _collection.add(
-        ids=[c["id"] for c in kb],
-        documents=[c["text"] for c in kb],
-        embeddings=_embedder.encode([c["text"] for c in kb]).tolist(),
-        metadatas=[{"category": c["category"]} for c in kb],
-    )
-    print(f"Vector store ready: {_collection.count()} chunks")
+        kb = build_chunks(pdf_path)
+        # Chroma's in-memory store outlives a Streamlit code/secrets reload, so
+        # the collection may already exist: reuse it and overwrite its chunks.
+        collection = chromadb.Client().get_or_create_collection("beastlife_kb")
+        collection.upsert(
+            ids=[c["id"] for c in kb],
+            documents=[c["text"] for c in kb],
+            embeddings=_embedder.encode([c["text"] for c in kb]).tolist(),
+            metadatas=[{"category": c["category"]} for c in kb],
+        )
+        _collection = collection
+        print(f"Vector store ready: {_collection.count()} chunks")
 
 
 # ----------------------------------------------------------------------------
