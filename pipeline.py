@@ -22,8 +22,8 @@ from google.genai import types
 # ----------------------------------------------------------------------------
 KB_PDF = "BeastLife_Knowledge_Base.pdf"
 
-CLASSIFY_MODEL = "gemini-2.5-flash-lite"   # fast + cheap triage
-REPLY_MODEL    = "gemini-2.5-flash"        # richer drafts
+CLASSIFY_MODEL = "gemini-3.5-flash-lite"   # fast + cheap triage
+REPLY_MODEL    = "gemini-3.5-flash-lite"        # richer drafts
 
 CATEGORIES = ["legal", "product_issue", "delivery_issue", "return_refund",
               "billing", "general_enquiry", "feedback_praise", "spam"]
@@ -48,7 +48,6 @@ def call_llm(system, user, model, max_tokens=1024):
                     system_instruction=system,
                     max_output_tokens=max_tokens,
                     temperature=0.2,
-                    thinking_config=types.ThinkingConfig(thinking_budget=0),
                 ),
             )
             return resp.text or ""

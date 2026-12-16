@@ -1,10 +1,17 @@
 # --- Secrets & credentials: NEVER commit these ---
-credentials.json        # Google OAuth client secret
-token.json              # Gmail access/refresh token (created on first login)
-.env                    # any environment-variable file holding API keys
+# (comments must be on their own line; git treats inline ones as part of the pattern)
+# Google OAuth client secret
+credentials.json
+# Gmail access/refresh token (created on first login)
+token.json
+# any environment-variable file holding API keys
+.env
+# Streamlit secrets (GEMINI_API_KEY when set locally)
+.streamlit/secrets.toml
 
 # --- Generated at runtime ---
-support.db              # SQLite store of processed emails
+# SQLite store of processed emails
+support.db
 *.db
 
 # --- Python ---

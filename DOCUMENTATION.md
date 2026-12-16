@@ -305,7 +305,7 @@ backend (the current Streamlit UI already proves the four-panel design).
 
 ## 9. Tech stack summary
 
-- **LLM:** Google Gemini — `gemini-2.5-flash-lite` (triage), `gemini-2.5-flash` (replies)
+- **LLM:** Google Gemini — `gemini-3.5-flash-lite` (triage and replies). The evaluation in § 6 was run on the earlier `gemini-2.5-flash-lite` / `gemini-2.5-flash` setup.
 - **Embeddings:** sentence-transformers `all-MiniLM-L6-v2` (local)
 - **Vector store:** ChromaDB
 - **Email:** Gmail API (OAuth 2.0, `gmail.modify`)

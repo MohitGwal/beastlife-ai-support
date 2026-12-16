@@ -37,7 +37,7 @@ knowledge base. Everything is surfaced on a Streamlit dashboard.
 
 | Layer            | Choice                                              |
 |------------------|-----------------------------------------------------|
-| LLM              | Google Gemini (`gemini-2.5-flash` / `-flash-lite`)  |
+| LLM              | Google Gemini (`gemini-3.5-flash-lite`)             |
 | Embeddings (RAG) | `sentence-transformers` (all-MiniLM-L6-v2), local   |
 | Vector store     | ChromaDB                                             |
 | Email            | Gmail API (OAuth 2.0, `gmail.modify` scope)         |
