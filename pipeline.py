@@ -31,37 +31,49 @@ SENTIMENTS = ["angry", "frustrated", "sad_distressed", "neutral", "happy_positiv
 INTENTS    = ["wants_immediate_resolution", "seeking_information",
               "threatening_escalation", "repeat_contact", "vip"]
 
+# Tried in order when the main model is rate-limited, overloaded or retired.
+# Free-tier quotas are per model, so a fallback often works when the first fails.
+FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]
+
 # The Gemini client reads GEMINI_API_KEY from the environment automatically.
-client = genai.Client()
+# v1beta is needed for system instructions on the 2.5 fallback; timeout is in ms.
+client = genai.Client(
+    http_options=types.HttpOptions(api_version="v1beta", timeout=30_000))
 
 
 # ----------------------------------------------------------------------------
-# LLM CALL  (single choke point; retries on rate-limit AND server-busy errors)
+# LLM CALL  (single choke point; falls back across models, then retries)
 # ----------------------------------------------------------------------------
-def call_llm(system, user, model, max_tokens=1024):
-    for attempt in range(5):
-        try:
-            resp = client.models.generate_content(
-                model=model,
-                contents=user,
-                config=types.GenerateContentConfig(
-                    system_instruction=system,
-                    max_output_tokens=max_tokens,
-                    temperature=0.2,
-                ),
-            )
-            return resp.text or ""
-        except Exception as e:
-            msg = str(e)
-            transient = any(k in msg for k in
-                            ["429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE"])
-            if transient:
-                wait = 5 * (2 ** attempt)
-                print(f"Transient error, waiting {wait}s... ({msg[:60]})")
-                time.sleep(wait)
-            else:
-                raise
-    raise RuntimeError("Repeated transient errors; wait a minute and retry.")
+RETRYABLE = ["429", "RESOURCE_EXHAUSTED", "500", "503", "UNAVAILABLE",
+             "504", "DEADLINE_EXCEEDED", "404", "NOT_FOUND", "timed out", "timeout"]
+
+
+def call_llm(system, user, model, max_tokens=1024, rounds=2):
+    models = [model] + [m for m in FALLBACK_MODELS if m != model]
+    errors = {}
+    for attempt in range(rounds):
+        if attempt:
+            time.sleep(5)
+        for m in models:
+            try:
+                resp = client.models.generate_content(
+                    model=m,
+                    contents=user,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system,
+                        max_output_tokens=max_tokens,
+                        temperature=0.2,
+                    ),
+                )
+                return resp.text or ""
+            except Exception as e:
+                msg = f"{type(e).__name__}: {e}"
+                if not any(k.lower() in msg.lower() for k in RETRYABLE):
+                    raise
+                errors[m] = getattr(e, "message", None) or msg
+                print(f"{m} failed ({msg[:300]})")
+    detail = "; ".join(f"{m}: {str(err)[:200]}" for m, err in errors.items())
+    raise RuntimeError(f"All Gemini models are unavailable. {detail}")
 
 
 # ----------------------------------------------------------------------------
